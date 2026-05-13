@@ -24,7 +24,7 @@ export class UserRoleGuard implements CanActivate {
     if (!userRole) throw new ForbiddenException('Usuario sin rol asignado');
     if (requiredRoles.includes(userRole)) return true;
     throw new ForbiddenException(
-      `Usuario ${user.nombreCompleto} necesita uno de estos roles: ${requiredRoles.join(', ')}`,
+      `Usuario ${user.nombre_completo} necesita uno de estos roles: ${requiredRoles.join(', ')}`
     );
   }
 }

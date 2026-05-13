@@ -1,32 +1,23 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  ManyToOne,
-  JoinColumn,
-  OneToMany,
-} from 'typeorm';
-import { Categoria } from './categoria.entity';
-import { Lote } from '../../lotes/entities/lote.entity';
+
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
+
+import { Categoria } from '../../../categorias/entities/categoria.entity';
 
 @Entity('medicamentos')
 export class Medicamento {
   @PrimaryGeneratedColumn()
-  id_medicamento!: number;
+  id_medicamento: number;
 
-  @Column({ length: 50, unique: true })
-  codigo!: string;
+  @Column()
+  nombre: string;
 
-  @Column({ length: 150 })
-  nombre!: string;
+  @Column()
+  componente_activo: string;
 
-  @Column({ name: 'componente_activo', length: 150 })
-  componenteActivo!: string;
+  @Column()
+  concentracion: string;
 
   @ManyToOne(() => Categoria)
   @JoinColumn({ name: 'id_categoria' })
-  categoria!: Categoria;
-
-  @OneToMany(() => Lote, (lote) => lote.medicamento)
-  lotes!: Lote[];
+  categoria: Categoria;
 }

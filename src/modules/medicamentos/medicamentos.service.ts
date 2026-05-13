@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, Like } from 'typeorm';
-import { Categoria } from './entities/categoria.entity';
+import { Categoria } from '../../categorias/entities/categoria.entity';
 import { Medicamento } from './entities/medicamento.entity';
 import { CreateCategoriaDto, UpdateCategoriaDto } from './dto';
 import { CreateMedicamentoDto, UpdateMedicamentoDto } from './dto';
@@ -15,7 +15,7 @@ export class MedicamentosService {
     private readonly medicamentoRepository: Repository<Medicamento>,
   ) {}
 
-  // CRUD para Categorias
+  
   async createCategoria(createCategoriaDto: CreateCategoriaDto): Promise<Categoria> {
     const categoria = this.categoriaRepository.create(createCategoriaDto);
     return this.categoriaRepository.save(categoria);
@@ -26,7 +26,7 @@ export class MedicamentosService {
   }
 
   async findOneCategoria(id: number): Promise<Categoria> {
-    const categoria = await this.categoriaRepository.findOne({ where: { id_categoria: id } });
+   const categoria = await this.categoriaRepository.findOne({ where: { id: id } });
     if (!categoria) throw new NotFoundException(`Categoria with id ${id} not found`);
     return categoria;
   }
@@ -46,7 +46,7 @@ export class MedicamentosService {
   async createMedicamento(createMedicamentoDto: CreateMedicamentoDto): Promise<Medicamento> {
     const medicamento = this.medicamentoRepository.create({
       ...createMedicamentoDto,
-      categoria: { id_categoria: createMedicamentoDto.id_categoria } as any,
+      categoria: { id: createMedicamentoDto.id_categoria } as any,
     });
     return this.medicamentoRepository.save(medicamento);
   }

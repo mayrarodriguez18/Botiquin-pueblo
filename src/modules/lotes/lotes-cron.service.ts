@@ -1,46 +1,33 @@
+
 import { Injectable, Logger } from '@nestjs/common';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository, LessThan } from 'typeorm';
+import { LessThan, Repository } from 'typeorm';
 import { Lote } from './entities/lote.entity';
-import { InventarioCentro } from './entities/inventario-centro.entity';
 
 @Injectable()
 export class LotesCronService {
-  private readonly logger = new Logger('MotorAlertas');
+  private readonly logger = new Logger(LotesCronService.name);
 
   constructor(
     @InjectRepository(Lote)
-    private readonly loteRepository: Repository<Lote>,
-    @InjectRepository(InventarioCentro)
-    private readonly inventarioRepository: Repository<InventarioCentro>,
+    private loteRepository: Repository<Lote>,
   ) {}
 
-
-  @Cron('*/10 * * * * *') 
-  async ejecutarRevision() {
-    this.logger.log('--- Escaneando inventario y vencimientos ---');
-
+  @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
+  async handleCron() {
+    this.logger.debug('Revisando lotes próximos a vencer...');
+    
     const fechaLimite = new Date();
-    fechaLimite.setDate(fechaLimite.getDate() + 30);
+    fechaLimite.setMonth(fechaLimite.getMonth() + 3); 
 
-   
-    const lotesEnRiesgo = await this.loteRepository.find({
-      where: { fecha_vencimiento: LessThan(fechaLimite) }, 
-      relations: ['medicamento'],
+    const lotesPorVencer = await this.loteRepository.find({
+      where: {
+        fecha_vencimiento: LessThan(fechaLimite),
+      }
     });
 
-    lotesEnRiesgo.forEach(lote => {
-      this.logger.warn(`ALERTA VENCIMIENTO: ${lote.medicamento?.nombre} vence pronto.`);
-    });
-
-   
-    const stockBajo = await this.inventarioRepository.find({
-      where: { stock_actual: LessThan(10) }
-    });
-
-    if (stockBajo.length > 0) {
-      this.logger.error(`ALERTA: Se encontraron ${stockBajo.length} registros con stock bajo.`);
-    }
+    
+    this.logger.warn(`Se encontraron ${lotesPorVencer.length} lotes próximos a vencer.`);
   }
 }

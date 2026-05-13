@@ -1,35 +1,17 @@
-import {
-  IsInt,
-  IsPositive,
-  IsString,
-  Length,
-  IsDateString,
-  IsOptional,
-} from 'class-validator';
+// src/modules/lotes/dto/ingreso-lote.dto.ts
+import { IsInt, IsString, IsNotEmpty, IsDateString } from 'class-validator';
 
 export class IngresoLoteDto {
   @IsInt()
-  @IsPositive()
-  id_medicamento!: number;
+  id_medicamento: number;
 
   @IsString()
-  @Length(1, 60)
-  codigo_lote!: string;
+  @IsNotEmpty()
+  codigo_lote: string;
 
   @IsDateString()
-  fecha_venecimiento!: string;
+  fecha_vencimiento: string;
 
   @IsInt()
-  @IsPositive()
-  stock_actual!: number;
-
-  @IsOptional()
-  @IsInt()
-  @IsPositive()
-  stock_minimo_alerta?: number;
-
-  @IsOptional()
-  @IsString()
-  @Length(1, 20)
-  estado?: string;
+  cantidad: number; 
 }

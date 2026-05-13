@@ -26,13 +26,15 @@ export class AuthService {
 
   async create(
     createUserDto: CreateUserDto,
-  ): Promise<Omit<User, 'passwordHash'>> {
+  ): Promise<Omit<User, 'password_hash'>> {
     try {
       const { password, id_role, id_centro, ...userData } = createUserDto;
+
       const rol = await this.rolRepository.findOne({ where: { id_role } });
       if (!rol) {
         throw new BadRequestException('Rol no válido');
       }
+
       if (rol.nombre === ValidRoles.admin_centro && id_centro == null) {
         throw new BadRequestException(
           'El admin_centro requiere un id_centro válido',
@@ -40,18 +42,22 @@ export class AuthService {
       }
 
       const hashedPassword = bcrypt.hashSync(password, 10);
+
+      // 1. Usamos undefined en lugar de null para evitar el error TS2769
       const user = this.userRepository.create({
         ...userData,
-        idCentro: id_centro ?? null,
+        id_centro: id_centro || undefined, 
         rol,
-        passwordHash: hashedPassword,
+        password_hash: hashedPassword,
       });
+
+      // 2. Forzamos el guardado como un objeto User único
       const savedUser = await this.userRepository.save(user);
-      const safeUser = { ...savedUser } as Omit<User, 'passwordHash'> & {
-        passwordHash?: string;
-      };
-      delete safeUser.passwordHash;
-      return safeUser as Omit<User, 'passwordHash'>;
+
+      // 3. Desestructuración segura para eliminar la contraseña
+      const { password_hash, ...safeUser } = savedUser;
+      return safeUser as Omit<User, 'password_hash'>;
+
     } catch (error) {
       const dbError = error as { code?: string };
       if (dbError.code === '23505') {
@@ -66,63 +72,66 @@ export class AuthService {
 
   async login(loginUserDto: LoginUserDto) {
     const { username, password } = loginUserDto;
+
     const user = await this.userRepository.findOne({
       where: { username: username.toLowerCase() },
       relations: ['rol', 'centro'],
-      select: [
-        'id_user',
-        'username',
-        'passwordHash',
-        'estado',
-        'nombreCompleto',
-        'idCentro',
-        'rol',
-        'centro',
-      ],
+      select: {
+        id_user: true,
+        username: true,
+        password_hash: true,
+        estado: true,
+        nombre_completo: true,
+        id_centro: true,
+      },
     });
+
     if (!user) throw new UnauthorizedException('Credenciales inválidas');
     if (!user.estado) throw new UnauthorizedException('Usuario inactivo');
-    const isPasswordValid = bcrypt.compareSync(password, user.passwordHash);
+
+    const isPasswordValid = bcrypt.compareSync(password, user.password_hash);
     if (!isPasswordValid) {
       throw new UnauthorizedException('Credenciales inválidas');
     }
+
     if (!user.rol) {
       throw new UnauthorizedException('Usuario sin rol asignado');
     }
 
     const payload: JwtPayload = {
-      id_user: user.id_user,
-      username: user.username,
-      id_rol: user.rol.id_role,
-      id_centro: user.idCentro,
-    };
+  id_user: user.id_user,
+  username: user.username,
+  id_rol: user.rol.id_role,
+  id_centro: user.id_centro ?? null, // <--- Esto soluciona el error TS2322
+};
     const token = this.jwtService.sign(payload);
 
     return {
       token,
       user: {
         id: user.id_user,
-        nombreCompleto: user.nombreCompleto,
+        nombre_completo: user.nombre_completo,
         username: user.username,
         rol: user.rol.nombre,
-        centroId: user.idCentro,
+        id_centro: user.id_centro,
         centroNombre: user.centro?.nombre || null,
       },
     };
   }
 
-  // Opcional: revalidar token
   checkAuthStatus(user: User) {
     if (!user.rol) {
       throw new UnauthorizedException('Usuario sin rol asignado');
     }
-    const payload: JwtPayload = {
-      id_user: user.id_user,
-      username: user.username,
-      id_rol: user.rol.id_role,
-      id_centro: user.idCentro,
-    };
+const payload: JwtPayload = {
+  id_user: user.id_user,
+  username: user.username,
+  id_rol: user.rol.id_role,
+  id_centro: user.id_centro ?? null, // <--- Esto soluciona el error TS2322
+};
     const token = this.jwtService.sign(payload);
-    return { token, user };
+    
+    const { password_hash, ...safeUser } = user;
+    return { token, user: safeUser };
   }
 }

@@ -1,12 +1,5 @@
-import {
-  Entity,
-  PrimaryGeneratedColumn,
-  Column,
-  ManyToOne,
-  JoinColumn,
-  BeforeInsert,
-  BeforeUpdate,
-} from 'typeorm';
+// src/modules/auth/entities/user.entity.ts
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
 import { Rol } from './rol.entity';
 import { CentroSalud } from './centro-salud.entity';
 
@@ -15,32 +8,27 @@ export class User {
   @PrimaryGeneratedColumn()
   id_user: number;
 
-  @Column({ name: 'id_centro', nullable: true })
-  idCentro: number | null;
+  @Column()
+  nombre_completo: string;
 
-  @Column({ name: 'nombre_completo', length: 150 })
-  nombreCompleto: string;
-
-  @Column({ length: 50, unique: true })
+  @Column({ unique: true })
   username: string;
 
-  @Column({ name: 'password_hash', length: 255, select: false })
-  passwordHash: string;
+  @Column() 
+  password_hash: string;
 
-  @Column({ type: 'boolean', default: true })
+  @Column({ default: true })
   estado: boolean;
 
+ @Column({ type: 'int', nullable: true })
+   id_centro?: number | null;
+
   @ManyToOne(() => Rol)
-  @JoinColumn({ name: 'id_role' })
+  @JoinColumn({ name: 'id_rol' })
   rol: Rol;
 
-  @ManyToOne(() => CentroSalud, { nullable: true })
+  
+  @ManyToOne(() => CentroSalud)
   @JoinColumn({ name: 'id_centro' })
-  centro: CentroSalud | null;
-
-  @BeforeInsert()
-  @BeforeUpdate()
-  normalizeUsername() {
-    this.username = this.username.toLowerCase().trim();
-  }
+  centro: CentroSalud; 
 }

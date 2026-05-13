@@ -1,85 +1,54 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+
+import { Injectable } from '@nestjs/common';
 import { DataSource } from 'typeorm';
-import { CentroSalud } from '../auth/entities/centro-salud.entity';
-import { Medicamento } from '../medicamentos/entities/medicamento.entity';
-import { IngresoLoteDto } from './dto';
-import { InventarioCentro } from './entities/inventario-centro.entity';
 import { Lote } from './entities/lote.entity';
+import { InventarioCentro } from './entities/inventario-centro.entity';
+import { IngresoLoteDto } from './dto/ingreso-lote.dto';
 
 @Injectable()
 export class LotesService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(private dataSource: DataSource) {}
 
-  async ingresoInicial(ingresoLoteDto: IngresoLoteDto) {
+  async registrarIngreso(dto: IngresoLoteDto, centroId: number) {
     const queryRunner = this.dataSource.createQueryRunner();
     await queryRunner.connect();
     await queryRunner.startTransaction();
 
     try {
-      const medicamento = await queryRunner.manager.findOne(Medicamento, {
-        where: { id_medicamento: ingresoLoteDto.id_medicamento },
+     
+      const nuevoLote = queryRunner.manager.create(Lote, {
+        id_medicamento: dto.id_medicamento,
+        codigo_lote: dto.codigo_lote,
+        fecha_vencimiento: dto.fecha_vencimiento,
       });
+      const loteGuardado = await queryRunner.manager.save(nuevoLote);
 
-      if (!medicamento) {
-        throw new BadRequestException('Medicamento no encontrado');
-      }
-
-      const hospitalCentral = await queryRunner.manager.findOne(CentroSalud, {
-        where: { esHospitalCentral: true },
-      });
-
-      if (!hospitalCentral) {
-        throw new BadRequestException(
-          'No existe un centro configurado como hospital central',
-        );
-      }
-
-      const lote = queryRunner.manager.create(Lote, {
-        codigo_lote: ingresoLoteDto.codigo_lote,
-        fecha_venecimiento: new Date(ingresoLoteDto.fecha_venecimiento),
-        medicamento,
-      });
-      const loteGuardado = await queryRunner.manager.save(Lote, lote);
-
+      
       let inventario = await queryRunner.manager.findOne(InventarioCentro, {
-        where: {
-          centro: { id_centro: hospitalCentral.id_centro },
-          lote: { id_lote: loteGuardado.id_lote },
-        },
-        relations: ['centro', 'lote'],
+        where: { id_centro: centroId, id_lote: loteGuardado.id_lote }
       });
 
       if (inventario) {
-        inventario.stock_actual += ingresoLoteDto.stock_actual;
-        if (ingresoLoteDto.stock_minimo_alerta != null) {
-          inventario.stock_minimo_alerta = ingresoLoteDto.stock_minimo_alerta;
-        }
-        if (ingresoLoteDto.estado) {
-          inventario.estado = ingresoLoteDto.estado;
-        }
+      
+        inventario.stock_actual += dto.cantidad;
       } else {
+       
         inventario = queryRunner.manager.create(InventarioCentro, {
-          centro: hospitalCentral,
-          lote: loteGuardado,
-          stock_actual: ingresoLoteDto.stock_actual,
-          stock_minimo_alerta: ingresoLoteDto.stock_minimo_alerta ?? 0,
-          estado: ingresoLoteDto.estado ?? 'activo',
+          id_centro: centroId,
+          id_lote: loteGuardado.id_lote,
+          stock_actual: dto.cantidad,
+          estado: 'disponible'
         });
       }
 
-      const inventarioGuardado = await queryRunner.manager.save(
-        InventarioCentro,
-        inventario,
-      );
+      await queryRunner.manager.save(inventario);
 
+    
       await queryRunner.commitTransaction();
+      return { message: 'Lote e inventario registrados con éxito' };
 
-      return {
-        message: 'Ingreso inicial de lote registrado correctamente',
-        lote: loteGuardado,
-        inventario: inventarioGuardado,
-      };
     } catch (error) {
+      
       await queryRunner.rollbackTransaction();
       throw error;
     } finally {

@@ -1,45 +1,39 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule, ConfigService } from '@nestjs/config';
+import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+
+
 import { AuthModule } from './modules/auth/auth.module';
-import { MedicamentosModule } from './modules/medicamentos/medicamentos.module';
 import { LotesModule } from './modules/lotes/lotes.module';
-import { DespachosModule } from './modules/despachos/despachos.module';
-import { DispensacionesModule } from './modules/dispensaciones/dispensaciones.module';
-import { PacientesModule } from './modules/pacientes/pacientes.module';
-import { ReportesModule } from './modules/reportes/reportes.module';
-import { ScheduleModule } from '@nestjs/schedule';
+import { CategoriasModule } from './categorias/categorias.module'; 
+import { CentrosSaludModule } from './modules/centros_salud/centros_salud.module';
+import { InventarioCentrosModule } from './modules/inventario_centros/inventario_centros.module'; 
 
 @Module({
   imports: [
+    
     ConfigModule.forRoot({
-      isGlobal: true,
+      isGlobal: true, 
     }),
-    // Primero la base de datos
-    TypeOrmModule.forRootAsync({
-      imports: [ConfigModule],
-      inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-       type: 'postgres',
-       host: '127.0.0.1',
-       port: 5435,
-       username: 'admin',
-       password: 'secret123', 
-       database: 'botiquin',
-       autoLoadEntities: true,
-       synchronize: true, 
-      }),
+
+    
+    TypeOrmModule.forRoot({
+      type: 'postgres',
+      host: process.env.DB_HOST,
+      port: +(process.env.DB_PORT || 5432), 
+      username: process.env.DB_USERNAME,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME,
+      autoLoadEntities: true, 
+      synchronize: true, 
     }),
-    // DESPUÉS el motor de tareas
-    ScheduleModule.forRoot(), 
+
     
     AuthModule,
-    MedicamentosModule,
     LotesModule,
-    DespachosModule,
-    DispensacionesModule,
-    PacientesModule,
-    ReportesModule,
+    CategoriasModule,
+    CentrosSaludModule,
+    InventarioCentrosModule,
   ],
 })
-export class AppModule { }
+export class AppModule {}

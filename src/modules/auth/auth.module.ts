@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { PassportModule } from '@nestjs/passport';
 import { JwtModule } from '@nestjs/jwt';
-import { ConfigModule, ConfigService } from '@nestjs/config'; // ← Importar ConfigModule
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { User } from './entities/user.entity';
@@ -15,18 +15,34 @@ import { CentrosService } from './centros.service';
 
 @Module({
   controllers: [AuthController, CentrosController],
-  providers: [AuthService, JwtStrategy, UserRoleGuard, CentrosService],
+  providers: [
+    AuthService, 
+    JwtStrategy, 
+    UserRoleGuard, 
+    CentrosService
+  ],
   imports: [
-    TypeOrmModule.forFeature([User, Rol, CentroSalud]),
-    PassportModule.register({ defaultStrategy: 'jwt', session: false }),
+    // Importamos ConfigModule primero para asegurar que las variables de entorno estén listas
     ConfigModule,
+    
+    // Definimos las entidades que este módulo manejará
+    TypeOrmModule.forFeature([User, Rol, CentroSalud]),
+    
+    PassportModule.register({ defaultStrategy: 'jwt' }),
+
     JwtModule.registerAsync({
       imports: [ConfigModule],
       inject: [ConfigService],
-      useFactory: (configService: ConfigService) => ({
-        secret: configService.get('JWT_SECRET'),
-        signOptions: { expiresIn: '8h' },
-      }),
+      useFactory: (configService: ConfigService) => {
+        const secret = configService.get('JWT_SECRET');
+        if (!secret) {
+          throw new Error('JWT_SECRET no está definido en las variables de entorno');
+        }
+        return {
+          secret: secret,
+          signOptions: { expiresIn: '8h' },
+        };
+      },
     }),
   ],
   exports: [
@@ -35,6 +51,7 @@ import { CentrosService } from './centros.service';
     PassportModule,
     JwtModule,
     UserRoleGuard,
+    AuthService, // Exportamos el servicio por si otros módulos necesitan validar usuarios
   ],
 })
-export class AuthModule { }
+export class AuthModule {}

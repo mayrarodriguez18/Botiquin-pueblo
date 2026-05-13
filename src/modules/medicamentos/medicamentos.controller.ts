@@ -22,7 +22,7 @@ import {
 export class MedicamentosController {
   constructor(private readonly medicamentosService: MedicamentosService) { }
 
-  // Endpoints para Categorias
+ 
   @Post('categorias')
   @Auth(ValidRoles.admin_sistema)
   createCategoria(@Body() createCategoriaDto: CreateCategoriaDto) {
@@ -52,7 +52,7 @@ export class MedicamentosController {
     return this.medicamentosService.removeCategoria(+id);
   }
 
-  // Endpoints para Medicamentos
+ 
   @Post()
   @Auth(ValidRoles.admin_sistema)
   createMedicamento(@Body() createMedicamentoDto: CreateMedicamentoDto) {
