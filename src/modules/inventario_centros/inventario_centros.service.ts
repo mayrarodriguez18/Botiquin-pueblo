@@ -12,14 +12,13 @@ export class InventarioCentrosService {
   ) {}
 
   async create(createDto: CreateInventarioDto) {
-    // Creamos el objeto asignando los IDs directamente a las columnas
-    // Esto asegura que no lleguen valores null a la base de datos
+   
     const nuevoInventario = this.inventarioRepository.create({
       stock_actual: createDto.stock_actual,
       stock_minimo_alerta: createDto.stock_minimo_alerta,
       estado: createDto.estado,
-      id_centro: createDto.id_centro, // Asignación directa
-      id_lote: createDto.id_lote,     // Asignación directa
+      id_centro: createDto.id_centro, 
+      id_lote: createDto.id_lote,     
     });
 
     return await this.inventarioRepository.save(nuevoInventario);
@@ -27,7 +26,7 @@ export class InventarioCentrosService {
 
   async findAll() {
     return await this.inventarioRepository.find({
-      relations: ['centro', 'lote', 'lote.medicamento'], // Agregué medicamento para que veas qué es cada lote
+      relations: ['centro', 'lote', 'lote.medicamento'], 
     });
   }
 
