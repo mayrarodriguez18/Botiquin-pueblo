@@ -20,7 +20,7 @@ export class UserRoleGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<{ user?: User }>();
     const user = request.user;
     if (!user) throw new ForbiddenException('Usuario no autenticado');
-    const userRole = user.rol?.nombre;
+   const userRole = user.rol?.nombre_rol;
     if (!userRole) throw new ForbiddenException('Usuario sin rol asignado');
     if (requiredRoles.includes(userRole)) return true;
     throw new ForbiddenException(

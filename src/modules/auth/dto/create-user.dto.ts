@@ -30,6 +30,7 @@ export class CreateUserDto {
   @IsInt()
   id_role: number;
 
+  // Si id_role es 2 (Admin de Centro), id_centro NO puede ser nulo ni estar vacío
   @ValidateIf((o: CreateUserDto) => o.id_role === 2)
   @IsDefined({ message: 'id_centro es obligatorio para admin_centro' })
   @IsInt({ message: 'id_centro debe ser un entero válido' })

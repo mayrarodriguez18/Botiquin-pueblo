@@ -6,7 +6,8 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
 import { User } from './entities/user.entity';
-import { Rol } from './entities/rol.entity';
+// En auth.module.ts y auth.service.ts
+import { Rol } from '../roles/entities/rol.entity';
 import { CentroSalud } from './entities/centro-salud.entity';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { UserRoleGuard } from './guards';

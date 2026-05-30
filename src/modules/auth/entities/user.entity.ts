@@ -1,6 +1,5 @@
-// src/modules/auth/entities/user.entity.ts
 import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, JoinColumn } from 'typeorm';
-import { Rol } from './rol.entity';
+import { Rol } from '../../roles/entities/rol.entity';
 import { CentroSalud } from './centro-salud.entity';
 
 @Entity('usuarios')
@@ -8,7 +7,7 @@ export class User {
   @PrimaryGeneratedColumn()
   id_user: number;
 
-  @Column()
+  @Column({ name: 'nombre_completo' }) 
   nombre_completo: string;
 
   @Column({ unique: true })
@@ -20,15 +19,19 @@ export class User {
   @Column({ default: true })
   estado: boolean;
 
- @Column({ type: 'int', nullable: true })
-   id_centro?: number | null;
+  // Manejo manual de IDs para evitar conflictos de TypeORM
+  @Column({ type: 'int' })
+  id_rol: number;
 
-  @ManyToOne(() => Rol)
+  @Column({ type: 'int', nullable: true })
+  id_centro: number;
+
+  // Relaciones (Solo para lectura/carga de datos)
+  @ManyToOne(() => Rol, { eager: true })
   @JoinColumn({ name: 'id_rol' })
   rol: Rol;
 
-  
-  @ManyToOne(() => CentroSalud)
+  @ManyToOne(() => CentroSalud, { nullable: true, eager: true })
   @JoinColumn({ name: 'id_centro' })
-  centro: CentroSalud; 
+  centro: CentroSalud;
 }

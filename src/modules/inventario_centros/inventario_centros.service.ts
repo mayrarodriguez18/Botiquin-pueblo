@@ -12,24 +12,33 @@ export class InventarioCentrosService {
   ) {}
 
   async create(createDto: CreateInventarioDto) {
+    // Creamos el objeto asignando los IDs directamente a las columnas
+    // Esto asegura que no lleguen valores null a la base de datos
     const nuevoInventario = this.inventarioRepository.create({
-      ...createDto,
-      centro: { id_centro: createDto.id_centro },
-      lote: { id_lote: createDto.id_lote },
+      stock_actual: createDto.stock_actual,
+      stock_minimo_alerta: createDto.stock_minimo_alerta,
+      estado: createDto.estado,
+      id_centro: createDto.id_centro, // Asignación directa
+      id_lote: createDto.id_lote,     // Asignación directa
     });
+
     return await this.inventarioRepository.save(nuevoInventario);
   }
 
   async findAll() {
     return await this.inventarioRepository.find({
-      relations: ['centro', 'lote'],
+      relations: ['centro', 'lote', 'lote.medicamento'], // Agregué medicamento para que veas qué es cada lote
     });
   }
 
   async findByCentro(idCentro: number) {
-    return await this.inventarioRepository.find({
-      where: { centro: { id_centro: idCentro } },
-      relations: ['lote'],
+    const inventario = await this.inventarioRepository.find({
+      where: { id_centro: idCentro },
+      relations: ['lote', 'lote.medicamento'],
     });
+
+    if (!inventario) throw new NotFoundException(`No hay inventario para el centro con ID ${idCentro}`);
+    
+    return inventario;
   }
 }
