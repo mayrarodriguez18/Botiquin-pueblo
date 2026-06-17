@@ -63,7 +63,13 @@ export class LotesService {
       });
 
       if (inventario) {
+        if (inventario.estado === 'VENCIDO') {
+          throw new BadRequestException('No se puede registrar ingreso en un lote vencido');
+        }
         inventario.stock_actual += dto.cantidad;
+        if (inventario.estado === 'AGOTADO') {
+          inventario.estado = 'ACTIVO';
+        }
       } else {
         inventario = new InventarioCentro();
         inventario.id_centro = idCentroFinal;
