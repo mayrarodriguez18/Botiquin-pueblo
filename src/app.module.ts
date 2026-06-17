@@ -2,15 +2,20 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
 
-import { AuthModule } from './modules/auth/auth.module';
-import { LotesModule } from './modules/lotes/lotes.module';
-import { CategoriasModule } from './categorias/categorias.module'; 
-import { CentrosSaludModule } from './modules/centros_salud/centros_salud.module';
-import { InventarioCentrosModule } from './modules/inventario_centros/inventario_centros.module'; 
+import { LotesModule } from './modules/lotes/module/lotes.module';
+import { CategoriasModule } from './modules/categorias/module/categorias.module'; 
+import { CentrosSaludModule } from './modules/centros_salud/module/centros_salud.module';
+import { InventarioCentrosModule } from './modules/inventario_centros/module/inventario_centros.module';
+ 
 
-// AGREGA ESTA LÍNEA (Asegúrate de que la ruta al archivo sea la correcta)
-import { MedicamentosModule } from './modules/medicamentos/medicamentos.module'; 
-import { RolesModule } from './modules/roles/roles.module';
+
+import { MedicamentosModule } from './modules/medicamentos/module/medicamentos.module'; 
+import { RolesModule } from './modules/roles/module/roles.module';
+import { AuthModule } from './modules/auth/module/auth.module';
+import { ReportesModule } from './modules/reportes/module/reportes.module';
+import { UploadsModule } from './modules/uploads/module/uploads.module';
+
+
 
 @Module({
   imports: [
@@ -20,12 +25,13 @@ import { RolesModule } from './modules/roles/roles.module';
 
     TypeOrmModule.forRoot({
       type: 'postgres',
-      host: process.env.DB_HOST,
-      port: +(process.env.DB_PORT || 5432), 
-      username: process.env.DB_USERNAME,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_NAME,
-      autoLoadEntities: true, 
+      host: process.env.DB_HOST || 'localhost',
+      port: +(process.env.DB_PORT || 5435), 
+      username: process.env.DB_USERNAME || 'admin',
+      password: process.env.DB_PASSWORD || 'secret123',
+      database: process.env.DB_NAME || 'botiquin',
+   
+      autoLoadEntities: true,
       synchronize: false,
     }),
 
@@ -35,7 +41,9 @@ import { RolesModule } from './modules/roles/roles.module';
     CentrosSaludModule,
     InventarioCentrosModule,
     MedicamentosModule, 
-    RolesModule,// Ahora sí funcionará
+    RolesModule,
+    ReportesModule,
+    UploadsModule,
   ],
 })
 export class AppModule {}

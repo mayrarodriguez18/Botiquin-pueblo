@@ -6,11 +6,14 @@ import { ValidRoles } from './interfaces';
 
 @Controller('auth/centros')
 export class CentrosController {
-    constructor(private readonly centrosService: CentrosService) { }
+  constructor(private readonly centrosService: CentrosService) {}
 
-    @Post()
-    @Auth(ValidRoles.admin_sistema)
-    create(@Body() createCentroDto: CreateCentroDto) {
-        return this.centrosService.create(createCentroDto);
-    }
+  @Post()
+  @Auth(
+    ValidRoles.ADMINGENERAL,
+    ValidRoles.ADMINMEDICO,
+  )
+  create(@Body() createCentroDto: CreateCentroDto) {
+    return this.centrosService.create(createCentroDto);
+  }
 }

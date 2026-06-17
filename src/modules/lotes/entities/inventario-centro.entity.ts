@@ -7,16 +7,14 @@ export class InventarioCentro {
   @PrimaryGeneratedColumn()
   id_inventario: number;
 
-  // Relación con el Centro de Salud
-  @ManyToOne(() => CentroSalud)
+  @ManyToOne(() => CentroSalud, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'id_centro' })
   centro: CentroSalud;
 
   @Column({ type: 'int' })
   id_centro: number;
 
-  // Relación con el Lote
-  @ManyToOne(() => Lote)
+  @ManyToOne(() => Lote, { onDelete: 'CASCADE' })
   @JoinColumn({ name: 'id_lote' })
   lote: Lote;
 
@@ -29,6 +27,6 @@ export class InventarioCentro {
   @Column({ type: 'int', default: 10 })
   stock_minimo_alerta: number;
 
-  @Column({ default: 'disponible' })
+  @Column({ default: 'ACTIVO' })
   estado: string;
 }

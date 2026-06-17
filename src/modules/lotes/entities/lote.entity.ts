@@ -22,8 +22,7 @@ export class Lote {
   cantidad: number;
 
   // Relación con el Medicamento
-// Cambia la línea 25 por esta:
-@ManyToOne(() => Medicamento, { nullable: false })
+  @ManyToOne(() => Medicamento, { nullable: false, onDelete: 'RESTRICT' })
 @JoinColumn({ name: 'id_medicamento' })
 medicamento: Medicamento;
 

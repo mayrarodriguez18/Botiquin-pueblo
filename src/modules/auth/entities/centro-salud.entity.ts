@@ -19,6 +19,6 @@ export class CentroSalud {
   @OneToMany(() => User, (user) => user.centro)
   users: User[];
 
-  @OneToMany(() => InventarioCentro, (inventario) => inventario.centro)
+  @OneToMany(() => InventarioCentro, (inventario) => inventario.centro, { cascade: true, onDelete: 'CASCADE' })
   inventarios: InventarioCentro[];
 }

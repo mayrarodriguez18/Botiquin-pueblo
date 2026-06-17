@@ -1,2 +1,2 @@
-export * from './categoria.dto';
+export * from '../../categorias/dto/categoria.dto';
 export * from './medicamento.dto';

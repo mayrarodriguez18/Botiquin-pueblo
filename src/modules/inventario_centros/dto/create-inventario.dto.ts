@@ -1,4 +1,4 @@
-import { IsInt, IsString, IsNotEmpty, Min } from 'class-validator';
+import { IsInt, IsString, IsNotEmpty, Min, IsIn } from 'class-validator';
 
 export class CreateInventarioDto {
   @IsInt()
@@ -11,6 +11,7 @@ export class CreateInventarioDto {
 
   @IsString()
   @IsNotEmpty()
+  @IsIn(['ACTIVO', 'AGOTADO', 'VENCIDO', 'DISPONIBLE'])
   estado: string;
 
   @IsInt()
