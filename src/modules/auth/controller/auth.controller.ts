@@ -14,7 +14,6 @@ export class AuthController {
   constructor(private readonly authService: AuthService) { }
 
   @Post('register')
-  @Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINMEDICO)
   create(@Body() createUserDto: CreateUserDto) {
     return this.authService.create(createUserDto);
   }
@@ -37,7 +36,7 @@ export class AuthController {
   }
 
   @Get('usuarios')
-  @Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINMEDICO)
+  @Auth(ValidRoles.ADMINGENERAL)
   findAllUsers(
     @GetCentroId() centroId: number | null,
     @GetUser() user: User,
@@ -46,19 +45,19 @@ export class AuthController {
   }
 
   @Get('usuarios/:id')
-  @Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINMEDICO)
+  @Auth(ValidRoles.ADMINGENERAL)
   findOneUser(@Param('id', ParseIntPipe) id: number) {
     return this.authService.findOneUser(id);
   }
 
   @Patch('usuarios/:id')
-  @Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINMEDICO)
+  @Auth(ValidRoles.ADMINGENERAL)
   updateUser(@Param('id', ParseIntPipe) id: number, @Body() updateUserDto: UpdateUserDto) {
     return this.authService.updateUser(id, updateUserDto);
   }
 
   @Delete('usuarios/:id')
-  @Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINMEDICO)
+  @Auth(ValidRoles.ADMINGENERAL)
   removeUser(@Param('id', ParseIntPipe) id: number) {
     return this.authService.removeUser(id);
   }

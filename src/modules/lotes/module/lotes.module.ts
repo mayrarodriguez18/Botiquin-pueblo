@@ -9,10 +9,14 @@ import { LotesService } from '../services/lotes.service';
 
 import { LotesCronService } from '../services/lotes-cron.service';
 import { AuthModule } from 'src/modules/auth/module/auth.module';
+import { MovimientosModule } from 'src/modules/movimientos/module/movimientos.module';
+import { DistribucionesModule } from 'src/modules/distribuciones/module/distribuciones.module';
 
 @Module({
   imports: [
     AuthModule,
+    MovimientosModule,
+    DistribucionesModule,
     TypeOrmModule.forFeature([
       Lote,
       InventarioCentro,

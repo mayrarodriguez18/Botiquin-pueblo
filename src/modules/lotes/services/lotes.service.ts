@@ -2,13 +2,19 @@ import { Injectable, BadRequestException, NotFoundException, Logger } from '@nes
 import { DataSource, In } from 'typeorm';
 import { Lote } from '../entities/lote.entity';
 import { InventarioCentro } from '../entities/inventario-centro.entity';
+import { CentroSalud } from 'src/modules/auth/entities/centro-salud.entity';
 import { IngresoLoteDto } from '../dto/ingreso-lote.dto';
 import { UpdateLoteDto } from '../dto/update-lote.dto';
+import { DistribuirDto } from '../dto/distribuir.dto';
+import { MovimientosService } from 'src/modules/movimientos/services/movimientos.service';
 
 @Injectable()
 export class LotesService {
   private readonly logger = new Logger(LotesService.name);
-  constructor(private dataSource: DataSource) {}
+  constructor(
+    private dataSource: DataSource,
+    private readonly movimientosService: MovimientosService,
+  ) {}
 
   async findAll(centroId?: number) {
     const where: any = {};
@@ -28,7 +34,7 @@ export class LotesService {
     });
   }
 
-  async registrarIngreso(dto: IngresoLoteDto, centroId?: number) {
+  async registrarIngreso(dto: IngresoLoteDto, centroId?: number, userId?: number) {
     const idCentroFinal = centroId ?? dto.id_centro;
     
     if (!idCentroFinal) {
@@ -80,6 +86,18 @@ export class LotesService {
       }
 
       await queryRunner.manager.save(inventario);
+
+      await this.movimientosService.crearConManager(queryRunner.manager, {
+        tipo: 'ENTRADA',
+        id_inventario: inventario.id_inventario,
+        id_lote: loteGuardado.id_lote,
+        id_medicamento: dto.id_medicamento,
+        id_centro: idCentroFinal,
+        cantidad: dto.cantidad,
+        id_usuario: userId ?? null,
+        descripcion: `Ingreso de lote ${dto.codigo_lote}`,
+      });
+
       await queryRunner.commitTransaction();
       
       return { 
@@ -98,7 +116,7 @@ export class LotesService {
     }
   }
 
-  async realizarEgreso(idInventario: number, cantidad: number, centroId: number) {
+  async realizarEgreso(idInventario: number, cantidad: number, centroId: number, userId?: number) {
     if (cantidad <= 0) {
       throw new BadRequestException('La cantidad a egresar debe ser mayor a 0');
     }
@@ -134,6 +152,18 @@ export class LotesService {
       }
 
       await queryRunner.manager.save(inventario);
+
+      await this.movimientosService.crearConManager(queryRunner.manager, {
+        tipo: 'SALIDA',
+        id_inventario: idInventario,
+        id_lote: inventario.id_lote,
+        id_medicamento: inventario.lote?.id_medicamento ?? null,
+        id_centro: centroId,
+        cantidad,
+        id_usuario: userId ?? null,
+        descripcion: 'Egreso de inventario',
+      });
+
       await queryRunner.commitTransaction();
 
       return {
@@ -144,6 +174,110 @@ export class LotesService {
       };
     } catch (error) {
       await queryRunner.rollbackTransaction();
+      throw error;
+    } finally {
+      await queryRunner.release();
+    }
+  }
+
+  async distribuir(dto: DistribuirDto, userId?: number) {
+    const queryRunner = this.dataSource.createQueryRunner();
+    await queryRunner.connect();
+    await queryRunner.startTransaction();
+
+    try {
+      const centroDestino = await queryRunner.manager.findOne(CentroSalud, {
+        where: { id_centro: dto.id_centro_destino },
+      });
+      if (!centroDestino) {
+        throw new NotFoundException(`Centro de salud con ID ${dto.id_centro_destino} no encontrado`);
+      }
+
+      for (const item of dto.items) {
+        const inventario = await queryRunner.manager.findOne(InventarioCentro, {
+          where: { id_inventario: item.id_inventario },
+          relations: ['lote'],
+        });
+
+        if (!inventario) {
+          throw new NotFoundException(`Inventario con ID ${item.id_inventario} no encontrado`);
+        }
+
+        if (inventario.estado === 'VENCIDO') {
+          throw new BadRequestException('No se puede distribuir un medicamento vencido');
+        }
+
+        if (inventario.stock_actual < item.cantidad) {
+          throw new BadRequestException(
+            `Stock insuficiente en el lote ${inventario.lote?.codigo_lote ?? 'N/A'}. Disponible: ${inventario.stock_actual}`
+          );
+        }
+
+        if (inventario.id_centro === dto.id_centro_destino) {
+          throw new BadRequestException('El centro destino no puede ser el mismo que el origen');
+        }
+
+        inventario.stock_actual -= item.cantidad;
+        if (inventario.stock_actual <= 0) {
+          inventario.estado = 'AGOTADO';
+        }
+        await queryRunner.manager.save(inventario);
+
+        let destino = await queryRunner.manager.findOne(InventarioCentro, {
+          where: {
+            id_centro: dto.id_centro_destino,
+            id_lote: inventario.id_lote,
+          },
+        });
+
+        if (destino) {
+          if (destino.estado === 'VENCIDO') {
+            destino.estado = 'ACTIVO';
+          }
+          destino.stock_actual += item.cantidad;
+        } else {
+          destino = new InventarioCentro();
+          destino.id_centro = dto.id_centro_destino;
+          destino.id_lote = inventario.id_lote;
+          destino.stock_actual = item.cantidad;
+          destino.stock_minimo_alerta = 10;
+          destino.estado = 'ACTIVO';
+        }
+        await queryRunner.manager.save(destino);
+
+        await this.movimientosService.crearConManager(queryRunner.manager, {
+          tipo: 'SALIDA',
+          id_inventario: inventario.id_inventario,
+          id_lote: inventario.id_lote,
+          id_medicamento: inventario.lote?.id_medicamento ?? null,
+          id_centro: inventario.id_centro,
+          id_centro_destino: dto.id_centro_destino,
+          cantidad: item.cantidad,
+          id_usuario: userId ?? null,
+          descripcion: `Distribución hacia centro ${centroDestino.nombre}`,
+        });
+
+        await this.movimientosService.crearConManager(queryRunner.manager, {
+          tipo: 'ENTRADA',
+          id_inventario: destino.id_inventario,
+          id_lote: inventario.id_lote,
+          id_medicamento: inventario.lote?.id_medicamento ?? null,
+          id_centro: dto.id_centro_destino,
+          id_centro_origen: inventario.id_centro,
+          cantidad: item.cantidad,
+          id_usuario: userId ?? null,
+          descripcion: `Distribución recibida (origen centro ${inventario.id_centro})`,
+        });
+      }
+
+      await queryRunner.commitTransaction();
+      return {
+        message: 'Distribución realizada correctamente',
+        medicamentos_distribuidos: dto.items.length,
+      };
+    } catch (error) {
+      await queryRunner.rollbackTransaction();
+      this.logger.error('Error en transacción de distribución:', error.message);
       throw error;
     } finally {
       await queryRunner.release();

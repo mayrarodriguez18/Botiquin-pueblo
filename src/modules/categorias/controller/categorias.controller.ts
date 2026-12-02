@@ -5,12 +5,12 @@ import { ValidRoles } from '../../auth/interfaces';
 import { CreateCategoriaDto, UpdateCategoriaDto } from '../dto/categoria.dto';
 
 @Controller('categorias')
-@Auth()
+@Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINCENTRO)
 export class CategoriasController {
   constructor(private readonly categoriasService: CategoriasService) {}
 
   @Post()
-  @Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINMEDICO)
+  @Auth(ValidRoles.ADMINGENERAL)
   create(@Body() dto: CreateCategoriaDto) {
     return this.categoriasService.create(dto);
   }
@@ -26,7 +26,7 @@ export class CategoriasController {
   }
 
   @Patch(':id')
-  @Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINMEDICO)
+  @Auth(ValidRoles.ADMINGENERAL)
   update(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateCategoriaDto) {
     return this.categoriasService.update(id, dto);
   }

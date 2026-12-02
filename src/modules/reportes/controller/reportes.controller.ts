@@ -5,7 +5,7 @@ import { GetCentroId } from '../../auth/decorators';
 import { ValidRoles } from '../../auth/interfaces';
 
 @Controller('reportes')
-@Auth()
+@Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINCENTRO)
 export class ReportesController {
   constructor(private readonly reportesService: ReportesService) {}
 

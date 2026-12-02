@@ -5,22 +5,28 @@ import { Auth } from '../../auth/decorators/auth.decorator';
 import { ValidRoles } from '../../auth/interfaces';
 
 @Controller('centros-salud')
-@Auth()
 export class CentrosSaludController {
   constructor(private readonly centrosSaludService: CentrosSaludService) {}
 
   @Post()
-  @Auth(ValidRoles.ADMINGENERAL, ValidRoles.ADMINMEDICO)
+  @Auth(ValidRoles.ADMINGENERAL)
   create(@Body() createCentroSaludDto: CreateCentroSaludDto) {
     return this.centrosSaludService.create(createCentroSaludDto);
   }
 
+  @Get('publicos')
+  findAllPublicos() {
+    return this.centrosSaludService.findAll();
+  }
+
   @Get()
+  @Auth()
   findAll() {
     return this.centrosSaludService.findAll();
   }
 
   @Get(':id')
+  @Auth()
   findOne(@Param('id', ParseIntPipe) id: number) {
     return this.centrosSaludService.findOne(id);
   }

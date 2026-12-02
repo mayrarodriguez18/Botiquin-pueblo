@@ -9,10 +9,7 @@ export class CentrosController {
   constructor(private readonly centrosService: CentrosService) {}
 
   @Post()
-  @Auth(
-    ValidRoles.ADMINGENERAL,
-    ValidRoles.ADMINMEDICO,
-  )
+  @Auth(ValidRoles.ADMINGENERAL)
   create(@Body() createCentroDto: CreateCentroDto) {
     return this.centrosService.create(createCentroDto);
   }

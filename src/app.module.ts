@@ -14,6 +14,8 @@ import { RolesModule } from './modules/roles/module/roles.module';
 import { AuthModule } from './modules/auth/module/auth.module';
 import { ReportesModule } from './modules/reportes/module/reportes.module';
 import { UploadsModule } from './modules/uploads/module/uploads.module';
+import { MovimientosModule } from './modules/movimientos/module/movimientos.module';
+import { DistribucionesModule } from './modules/distribuciones/module/distribuciones.module';
 
 
 
@@ -44,6 +46,8 @@ import { UploadsModule } from './modules/uploads/module/uploads.module';
     RolesModule,
     ReportesModule,
     UploadsModule,
+    MovimientosModule,
+    DistribucionesModule,
   ],
 })
 export class AppModule {}
